@@ -1,0 +1,74 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<style>
+body{margin:0;height:100vh;box-sizing:border-box;overflow:auto;padding:2vh 5vw;background:radial-gradient(circle at 50% 0,#a43bd6,#3b1c8c 50%,#170a3d);color:#fff;font:700 3vh sans-serif;text-align:center}
+h1{font-size:6vh;font-weight:900;margin:1.5vh;text-shadow:0 .6vh #ff4d8d}p{margin:1.2vh}
+button{font:900 3vh sans-serif;padding:2vh 1.5vw;margin:1vh .5vw;border:0;border-radius:2vh;background:#fff;color:#170a3d;box-shadow:0 .8vh #0006}
+button:focus{background:#ffd23f;transform:scale(1.1);outline:.6vh solid #fff}
+.chip{display:inline-block;margin:.5vh;padding:.7vh 1.4vw;border-radius:9vh;color:#170a3d;font-size:3vh;text-shadow:none}
+.card{display:inline-block;width:40%;margin:1vh;padding:2.5vh 1vw;border-radius:2vh;color:#170a3d;box-shadow:0 .8vh #0006}
+canvas{background:#fff;height:46vh;border-radius:2vh;border:1vh solid #ffd23f}
+#c{font-size:4vh;color:#ffd23f}
+i{position:fixed;top:-3vh;width:1vw;height:2vh;animation:cai 3s linear forwards}@keyframes cai{to{transform:translateY(110vh) rotate(720deg)}}
+</style><div id="s"></div><script src="conteudo.js"></script><script src="sons.js"></script>
+<script>
+const P={},E=['🍕','🚀','🐙','🌵'],C=['#ff8fa8','#6fd6f5','#ffd23f','#8ef0a5'],AV=['🦊','🐸','🐼','🦄','🐯','🐨','🐵','🐷'];
+const $=x=>document.getElementById(x),ids=()=>Object.keys(P),pick=a=>a[Math.random()*a.length|0],mix=a=>[...a].sort(()=>Math.random()-.5);
+const esc=x=>String(x).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let on=null,timer,view={},menu=true;
+const tell=(id,m)=>{view[id]=m;Android.send(id,JSON.stringify(m))};
+const chip=(i,x='')=>`<span class="chip" style="background:${P[i].cor}">${P[i].av} ${esc(P[i].name)}${x}</span>`;
+const cards=l=>l.map((x,n)=>`<div class="card" style="background:${C[n%4]}">${x}</div>`).join('');
+const screen=h=>{menu=false;s.innerHTML=h;const b=s.querySelector('button');b&&b.focus()};
+function onMsg(id,raw){const m=JSON.parse(raw);
+ if(m.name!==undefined){const novo=!P[id];if(novo){SOM.entrou();const n=ids().length;P[id]={name:String(m.name).slice(0,14),pts:0,av:AV[n%8],cor:C[n%4]}}
+  tell(id,view[id]||{t:P[id].av+' Você entrou!',sub:'Olhe para a TV'});if(novo&&menu)lobby();return}
+ if(P[id]&&on)on(id,m)}
+function lobby(){on=null;clearInterval(timer);ids().forEach(i=>tell(i,{t:P[i].av+' Você está dentro!',sub:'Olhe para a TV'}));const u=Android.url();
+ screen(`<h1>🎉 Festa TV 🎉</h1>${u?`<img src="${Android.qr(u)}" style="height:28vh;border:1.5vh solid #fff;border-radius:2vh"><p>Aponte a câmera (mesmo Wi-Fi)<br>${u}</p>`:'<p>Conecte a TV à rede e reabra o app.</p>'}
+ <p>${ids().map(i=>chip(i,' · '+P[i].pts)).join('')||'Quem vai entrar primeiro? 👀'}</p>
+ <button onclick="go(quiz,1)">🧠 Quiz relâmpago</button><button onclick="go(draw,2)">🎨 Rabisco maluco</button><button onclick="go(funny,3)">😂 Melhor resposta</button><button onclick="go(impostor,3)">🕵️ Impostor</button>`);menu=true}
+function go(g,min){if(ids().length<min){lobby();s.insertAdjacentHTML('beforeend',`<p>Chame a galera: precisa de ${min} jogadores.</p>`);return}view={};SOM.comeco();g()}
+function end(h,festa=true,som=festa?'vitoria':'falha'){SOM[som]();on=null;clearInterval(timer);ids().forEach(i=>tell(i,{t:'👏 Fim da rodada',sub:'Olhe para a TV'}));screen(h+'<br><button onclick="lobby()">Voltar ao menu</button>');
+ if(festa)for(let n=0;n<60;n++){const d=document.createElement('i');d.style.cssText=`left:${Math.random()*100}vw;background:${pick(C)};animation-delay:${Math.random()}s`;s.append(d)}}
+function collect(who,h,secs,valid,done){const got={},rest={};let left=secs,fim=false;
+ const finish=()=>{if(fim)return;fim=true;clearInterval(timer);on=null;done(got,rest)};
+ const info=()=>$('c').textContent=`⏱ ${left}   ✅ ${Object.keys(got).length}/${who.length}`;
+ screen(h+'<p id="c"></p><button onclick="skip()">Encerrar rodada</button>');window.skip=finish;info();
+ clearInterval(timer);timer=setInterval(()=>{left--;info();if(left<=5&&left>0)SOM.tique();if(left<=0)finish()},1000);
+ on=(id,m)=>{if(who.includes(id)&&!(id in got)&&valid(m.v,id)){got[id]=m.v;rest[id]=left;SOM.resposta();info();if(Object.keys(got).length==who.length)finish()}}}
+function vote(who,title,labels,owners,done){const keys={};
+ who.forEach(i=>{keys[i]=labels.map((_,n)=>n).filter(n=>owners[n]!=i);tell(i,{t:title,sub:'Vote!',opts:keys[i].map(n=>labels[n])})});
+ collect(who,`<h1>${title}</h1>${cards(labels.map(esc))}`,45,(v,i)=>keys[i][v]!==undefined,got=>{const c=labels.map(()=>0);for(const i in got)c[keys[i][got[i]]]++;done(c)})}
+function quiz(){const qs=mix(QUIZ).slice(0,7);let n=0;(function next(){const q=qs[n++];
+ if(!q)return end('<h1>🏆 Pódio</h1>'+ids().sort((a,b)=>P[b].pts-P[a].pts).map((i,k)=>`<p>${['🥇','🥈','🥉'][k]||k+1+'º'} ${chip(i,' · '+P[i].pts)}</p>`).join(''));
+ const o=mix(q.slice(1)),lab=o.map((x,k)=>E[k]+' '+x);ids().forEach(i=>tell(i,{t:q[0],opts:lab}));
+ collect(ids(),`<p>Pergunta ${n} de 7. Quem responde antes ganha mais!</p><h1>${q[0]}</h1>${cards(lab)}`,20,v=>v in o,(got,rest)=>{
+  const ok=[];for(const i in got)if(o[got[i]]==q[1]){P[i].pts+=500+rest[i]*25;ok.push(i)}
+  ids().forEach(i=>tell(i,{t:ok.includes(i)?'✅ Mandou bem!':'❌ Não foi dessa vez'}));
+  SOM[ok.length?'certo':'falha']();screen(`<h1>${q[1]}</h1><p>${ok.length?ok.map(i=>chip(i)).join(''):'Ninguém acertou 😅'}</p><button onclick="nx()">Próxima</button>`);window.nx=next})})()}
+function draw(){const d=pick(ids()),op=mix(DESENHOS).slice(0,3);
+ ids().forEach(i=>tell(i,i==d?{t:'Escolha o que desenhar',opts:op}:{t:'🤫 O artista está escolhendo…'}));
+ screen(`<h1>${chip(d)} está escolhendo…</h1><button onclick="lobby()">Cancelar</button>`);
+ on=(i,m)=>{if(i==d&&op[m.v])paint(d,op[m.v])}}
+function paint(d,word){const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),keys=norm(word).split(' ').filter(w=>w.length>3);
+ ids().forEach(i=>tell(i,i==d?{t:word,sub:'Desenhe! Sem letras nem números',draw:1}:{t:'O que é isso?',text:1,keep:1}));
+ screen(`<h1>${chip(d)} desenhando</h1><canvas width="400" height="300"></canvas><p>${word.split(' ').map(w=>w.length<4?w:'_ '.repeat(w.length)).join(' &nbsp; ')}</p><p id="c"></p><button onclick="lobby()">Cancelar</button>`);
+ const g=s.querySelector('canvas').getContext('2d');g.lineCap='round';let left=90;
+ clearInterval(timer);timer=setInterval(()=>{$('c').textContent='⏱ '+left;if(left<=5&&left>0)SOM.tique();if(--left<0)end(`<h1>⏰ Era: ${word}</h1>`,false)},1000);
+ on=(i,m)=>{if(i==d&&m.l){const[x,y,z,w,cor]=m.l;g.strokeStyle=cor;g.lineWidth=cor=='#ffffff'?18:4;g.beginPath();g.moveTo(x,y);g.lineTo(z,w);g.stroke()}
+  else if(i!=d&&typeof m.v=='string'&&keys.every(k=>norm(m.v).includes(k))){P[i].pts+=200;P[d].pts+=100;end(`<h1>🎯 Acertou!</h1><p>${chip(i)}</p><h1>${word}</h1>`)}else if(i!=d&&m.v)SOM.errou()}}
+function funny(){const q=pick(TEMAS),who=ids();who.forEach(i=>tell(i,{t:q,text:1,ideas:mix(IDEIAS)}));
+ collect(who,`<p>Quanto mais absurdo, melhor!</p><h1>${q}</h1>`,60,v=>typeof v=='string',got=>{const own=mix(Object.keys(got)),ans=own.map(i=>got[i].slice(0,60));
+  if(own.length<2)return end('<h1>Faltaram respostas 🦗</h1>',false);
+  vote(who,q,ans,own,c=>{own.forEach((i,n)=>P[i].pts+=c[n]*100);
+   end(`<h1>${q}</h1>`+own.map((i,n)=>n).sort((a,b)=>c[b]-c[a]).map(n=>`<p>${'⭐'.repeat(c[n])} “${esc(ans[n])}” ${chip(own[n])}</p>`).join(''))})})}
+function impostor(){const who=ids(),imp=pick(who),[cat,l]=pick(Object.entries(SEGREDOS)),word=pick(l);
+ who.forEach(i=>tell(i,i==imp?{t:'🕵️ Você é o impostor',sub:`Tema: ${cat}. Disfarce!`}:{t:word,sub:`Tema: ${cat}. Há um impostor entre vocês`}));
+ screen(`<h1>Tema: ${cat}</h1><div class="card" style="background:#ffd23f">Desafio das pistas: ${pick(PISTAS)}</div><p>Um de cada vez, nesta ordem:<br>${mix(who).map(i=>chip(i)).join(' ')}</p><button onclick="vt()">Votar</button>`);
+ window.vt=()=>vote(who,'Quem é o impostor?',who.map(i=>P[i].name),who,c=>{const n=who.indexOf(imp),pego=c.every((x,k)=>k==n||x<c[n]);
+  who.forEach(i=>{if(pego?i!=imp:i==imp)P[i].pts+=pego?100:300});
+  screen('<h1>🥁 E o impostor é…</h1>');SOM.rufar();setTimeout(()=>end(`<h1>${pego?'🚨 Pegaram!':'😎 Escapou!'}</h1><p>Impostor: ${chip(imp)}</p><p>A palavra era ${word}</p>`,true,pego?'vitoria':'risada'),2200)})}
+addEventListener('keydown',e=>{AC.resume();const d={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];if(!d)return;
+ const b=[...s.querySelectorAll('button')];if(b.length){e.preventDefault();SOM.tique();b[(b.indexOf(document.activeElement)+d+b.length)%b.length].focus()}});
+lobby();
+</script>

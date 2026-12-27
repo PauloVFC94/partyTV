@@ -1,0 +1,30 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;min-height:100vh;box-sizing:border-box;padding:16px;background:linear-gradient(#a43bd6,#170a3d);color:#fff;font:700 20px sans-serif;text-align:center}
+button,input{font:inherit;width:100%;box-sizing:border-box;padding:18px;margin:7px 0;border:0;border-radius:16px}
+button{background:#ffd23f;color:#170a3d;font-weight:900;box-shadow:0 5px #0006}button:active{transform:translateY(4px);box-shadow:none}
+canvas{width:100%;aspect-ratio:4/3;background:#fff;touch-action:none;border-radius:14px}
+.p{width:14%;height:44px;padding:0;margin:4px 1%;border:3px solid #fff}
+</style><h2 id="t">Conectando…</h2><p id="u"></p><div id="a"></div>
+<script>
+const C=['#ff8fa8','#6fd6f5','#ffd23f','#8ef0a5'];
+let id=localStorage.id||(localStorage.id=Math.random().toString(36).slice(2)),ws;
+const send=o=>ws.readyState==1&&ws.send(JSON.stringify(o));
+function el(tag,props){const e=Object.assign(document.createElement(tag),props);a.append(e);return e}
+function input(label,fn){const i=el('input',{placeholder:label,maxLength:60});el('button',{textContent:'Enviar',onclick:()=>i.value.trim()&&fn(i.value.trim())});return i}
+function show(s){t.textContent=s.t;u.textContent=s.sub||'';a.innerHTML='';
+ (s.opts||[]).forEach((o,i)=>el('button',{textContent:o,onclick:()=>{send({v:i});show({t:'Enviado 🚀'})}}).style.background=C[i%4]);
+ if(s.text){const i=input('Sua resposta',v=>{send({v});if(s.keep)i.value='';else show({t:'Enviado 🚀'})});let n=0;
+  if(s.ideas)el('button',{textContent:'🎲 Me dá uma ideia',onclick:()=>i.value=s.ideas[n++%s.ideas.length]}).style.background=C[1]}
+ if(s.draw){const c=el('canvas',{width:400,height:300}),g=c.getContext('2d');let p,cor='#170a3d';g.lineCap='round';
+  const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*400,(e.clientY-r.top)/r.height*300]};
+  c.onpointerdown=e=>p=pos(e);c.onpointerup=c.onpointercancel=()=>p=null;
+  c.onpointermove=e=>{if(!p)return;const q=pos(e);g.strokeStyle=cor;g.lineWidth=cor=='#ffffff'?18:4;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke();send({l:[...p,...q,cor]});p=q};
+  ['#170a3d','#e63946','#1d7cf2','#2a9d3f','#ff9f1c','#ffffff'].forEach(k=>el('button',{className:'p',onclick:()=>cor=k}).style.background=k)}}
+function connect(){ws=new WebSocket(`ws://${location.host}/?id=${id}`);
+ const join=()=>send({name:localStorage.name});
+ ws.onopen=()=>{if(localStorage.name)join();else{show({t:'Qual é o seu nome?'});input('Nome',v=>{localStorage.name=v.slice(0,14);join()})}};
+ ws.onmessage=e=>show(JSON.parse(e.data));
+ ws.onclose=()=>{t.textContent='Reconectando…';setTimeout(connect,1500)}}
+connect();
+</script>
